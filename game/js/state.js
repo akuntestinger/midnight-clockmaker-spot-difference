@@ -70,7 +70,9 @@ MC.markAt = function (panel, x, y) {
   s.level.differences.forEach(function (d) {
     if (s.found[d.id]) return;
     var dist = Math.hypot(x - d.x, y - d.y);
-    if (dist <= d.r + 14 && dist < bestDist) { best = d; bestDist = dist; }
+    /* hitR widens the target for large changed objects; nearest centre wins
+       when hit areas overlap. */
+    if (dist <= (d.hitR || d.r + 14) && dist < bestDist) { best = d; bestDist = dist; }
   });
   if (best) {
     s.found[best.id] = now;
