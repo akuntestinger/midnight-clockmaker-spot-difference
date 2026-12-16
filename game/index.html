@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Midnight Clockmaker — Spot the Difference</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div id="hud-title">
+      <div id="game-title">THE MIDNIGHT CLOCKMAKER</div>
+      <div id="level-name">Level 1 · The Workshop</div>
+    </div>
+    <div id="hud-counter"><span id="counter-num">7</span><span id="counter-label">TO GO</span></div>
+    <div id="hud-mid">
+      <div id="timer-row"><span id="timer">03:00</span><span id="streak"></span><span id="score">Score 0</span></div>
+      <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+    </div>
+    <div id="hud-buttons">
+      <button id="btn-hint" type="button">HINT (<span id="hint-count">3</span>)</button>
+      <div id="level-buttons">
+        <button type="button" class="lvl-btn" data-level="0">1</button>
+        <button type="button" class="lvl-btn" data-level="1">2</button>
+        <button type="button" class="lvl-btn" data-level="2">3</button>
+      </div>
+      <button id="btn-restart" type="button" title="Restart level (R)">↻</button>
+    </div>
+  </header>
+  <main id="stage">
+    <div class="panel-wrap" id="wrap-left">
+      <canvas id="panel-left" width="620" height="640"></canvas>
+      <div class="panel-label">ORIGINAL</div>
+    </div>
+    <div class="panel-wrap" id="wrap-right">
+      <canvas id="panel-right" width="620" height="640"></canvas>
+      <div class="panel-label">CHANGED</div>
+    </div>
+    <div id="toast"></div>
+    <div id="overlay" class="hidden">
+      <div id="overlay-card">
+        <div id="overlay-stars">★★★</div>
+        <h1 id="overlay-title">Level Complete!</h1>
+        <p id="overlay-sub"></p>
+        <div id="overlay-cards"></div>
+        <div id="overlay-actions">
+          <button id="btn-replay" type="button">Replay</button>
+          <button id="btn-next" type="button">Next Level →</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer id="help">Click a difference on either panel · Arrows + Enter to mark · H hint · 1/2/3 level · R restart · A miss costs 5 seconds</footer>
+</div>
+<script src="js/differences.js"></script>
+<script src="js/draw/primitives.js"></script>
+<script src="js/scenes/workshop.js"></script>
+<script src="js/scenes/tower.js"></script>
+<script src="js/scenes/station.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/state.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
