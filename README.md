@@ -31,7 +31,8 @@ requests, no build step. Open `game/index.html` in desktop Chrome and play.
 - A wrong click costs **5 seconds** and breaks your streak. Consecutive
   finds build a streak bonus (+25 per link).
 - **HINT** (3 per level) makes one quarter of the scene glow — it narrows
-  the search without pointing at the exact spot.
+  the search without pointing at the exact spot. Using a hint also resets
+  your current streak.
 - Finish with time to spare for a time bonus and up to three stars; best
   stars per level are remembered between visits.
 - Keyboard: arrow keys move the reticle, `[` / `]` switch panel, **Enter**
