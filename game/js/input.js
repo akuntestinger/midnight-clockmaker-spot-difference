@@ -1,69 +1,84 @@
-'use strict';
-/* Mouse + keyboard input. Clicking either panel marks the same point. */
-var MC = window.MC || (window.MC = {});
+/* input.js — pointer + keyboard, and the magnifying loupe.
+   Clicks are converted to panel coordinates; in Mirror mode a click on the
+   twin panel is un-mirrored (x -> W - x) so it lands on the same logical
+   spot the player sees. The loupe copies a zoomed patch of whichever panel
+   the mouse is over into a circular overlay canvas. */
+(function (global) {
+  'use strict';
+  var MCA = global.MCA = global.MCA || {};
+  var W = MCA.PANEL_W, H = MCA.PANEL_H;
 
-MC.bindInput = function () {
-  [MC.canvasLeft, MC.canvasRight].forEach(function (canvas, panel) {
-    canvas.addEventListener('pointerdown', function (ev) {
-      MC.audio.unlock();
-      var rect = canvas.getBoundingClientRect();
-      var x = (ev.clientX - rect.left) / rect.width * MC.PANEL_W;
-      var y = (ev.clientY - rect.top) / rect.height * MC.PANEL_H;
-      MC.state.reticle.visible = false;
-      MC.markAt(panel, x, y);
+  function toPanelCoords(canvas, ev) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: (ev.clientX - rect.left) * (W / rect.width),
+      y: (ev.clientY - rect.top) * (H / rect.height)
+    };
+  }
+
+  /* handlers: { onPick(side, x, y), isMirror(), loupeOn() } */
+  function attachPanels(left, right, handlers) {
+    [['left', left], ['right', right]].forEach(function (pair) {
+      var side = pair[0], canvas = pair[1];
+      canvas.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        var pt = toPanelCoords(canvas, ev);
+        if (side === 'right' && handlers.isMirror()) pt.x = W - pt.x;
+        handlers.onPick(side, pt.x, pt.y);
+      });
     });
-  });
+  }
 
-  MC.el['btn-hint'].addEventListener('click', function () {
-    MC.audio.unlock();
-    MC.useHint();
-  });
-  document.getElementById('btn-restart').addEventListener('click', function () {
-    MC.audio.unlock();
-    MC.startLevel(MC.state.levelIndex);
-  });
-  MC.levelButtons.forEach(function (btn, i) {
-    btn.addEventListener('click', function () {
-      MC.audio.unlock();
-      MC.startLevel(i);
+  /* Loupe: follows the mouse over either panel, 2.2x zoom. */
+  function attachLoupe(stage, panels, loupeCanvas, handlers) {
+    var ZOOM = 2.2, SIZE = 190;
+    function hide() { loupeCanvas.hidden = true; }
+    panels.forEach(function (canvas) {
+      canvas.addEventListener('pointermove', function (ev) {
+        if (!handlers.loupeOn()) { hide(); return; }
+        var pt = toPanelCoords(canvas, ev);
+        var stageRect = stage.getBoundingClientRect();
+        var rect = canvas.getBoundingClientRect();
+        loupeCanvas.hidden = false;
+        loupeCanvas.style.left = (ev.clientX - stageRect.left - SIZE / 2) + 'px';
+        loupeCanvas.style.top = (ev.clientY - stageRect.top - SIZE / 2) + 'px';
+        var ctx = loupeCanvas.getContext('2d');
+        var src = SIZE / ZOOM;
+        ctx.clearRect(0, 0, SIZE, SIZE);
+        ctx.drawImage(canvas,
+          Math.max(0, Math.min(W - src, pt.x - src / 2)),
+          Math.max(0, Math.min(H - src, pt.y - src / 2)),
+          src, src, 0, 0, SIZE, SIZE);
+        /* crosshair */
+        ctx.strokeStyle = 'rgba(232,182,76,0.9)'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(SIZE / 2 - 12, SIZE / 2); ctx.lineTo(SIZE / 2 + 12, SIZE / 2);
+        ctx.moveTo(SIZE / 2, SIZE / 2 - 12); ctx.lineTo(SIZE / 2, SIZE / 2 + 12);
+        ctx.stroke();
+        void rect;
+      });
+      canvas.addEventListener('pointerleave', hide);
     });
-  });
-  MC.el['btn-replay'].addEventListener('click', function () {
-    MC.startLevel(MC.state.levelIndex);
-  });
-  MC.el['btn-next'].addEventListener('click', function () {
-    MC.startLevel(Math.min(2, MC.state.levelIndex + 1));
-  });
+  }
 
-  document.addEventListener('keydown', function (ev) {
-    var s = MC.state;
-    if (!s) return;
-    MC.audio.unlock();
-    var key = ev.key;
-    var step = ev.shiftKey ? 42 : 14;
-    var r = s.reticle;
-    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
-      ev.preventDefault();
-      r.visible = true;
-      if (key === 'ArrowLeft') r.x -= step;
-      if (key === 'ArrowRight') r.x += step;
-      if (key === 'ArrowUp') r.y -= step;
-      if (key === 'ArrowDown') r.y += step;
-      r.x = Math.max(6, Math.min(MC.PANEL_W - 6, r.x));
-      r.y = Math.max(6, Math.min(MC.PANEL_H - 6, r.y));
-    } else if (key === '[' || key === ']') {
-      r.visible = true;
-      r.panel = r.panel === 0 ? 1 : 0;
-    } else if (key === 'Enter' || key === ' ') {
-      ev.preventDefault();
-      r.visible = true;
-      MC.markAt(r.panel, r.x, r.y);
-    } else if (key === 'h' || key === 'H') {
-      MC.useHint();
-    } else if (key === '1' || key === '2' || key === '3') {
-      MC.startLevel(parseInt(key, 10) - 1);
-    } else if (key === 'r' || key === 'R') {
-      MC.startLevel(s.levelIndex);
-    }
-  });
-};
+  /* keys: {hint, loupe, atlas, restart, mode(index), close} */
+  function attachKeys(keys) {
+    document.addEventListener('keydown', function (ev) {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      var k = ev.key.toLowerCase();
+      if (k === 'h') keys.hint();
+      else if (k === 'l') keys.loupe();
+      else if (k === 'a') keys.atlas();
+      else if (k === 'r') keys.restart();
+      else if (k === 'escape') keys.close();
+      else if (k >= '1' && k <= '6') keys.mode(Number(k) - 1);
+    });
+  }
+
+  MCA.input = {
+    toPanelCoords: toPanelCoords,
+    attachPanels: attachPanels,
+    attachLoupe: attachLoupe,
+    attachKeys: attachKeys
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

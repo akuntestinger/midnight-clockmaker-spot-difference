@@ -1,66 +1,47 @@
-'use strict';
-/* Synthesized WebAudio sounds — no audio files. Starts on first interaction. */
-var MC = window.MC || (window.MC = {});
-MC.audio = (function () {
-  var ctx = null, master = null;
+/* audio.js — tiny WebAudio chimes (find / miss / hint / complete).
+   Created lazily on the first user gesture; silent when unavailable. */
+(function (global) {
+  'use strict';
+  var MCA = global.MCA = global.MCA || {};
+  var ctx = null;
+
   function ensure() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return false;
-    ctx = new AC();
-    master = ctx.createGain();
-    master.gain.value = 0.5;
-    master.connect(ctx.destination);
-    return true;
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+    var AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return null;
+    /* Avoid autoplay console warnings: only start after a real gesture. */
+    if (global.navigator && global.navigator.userActivation &&
+        !global.navigator.userActivation.hasBeenActive) return null;
+    try { ctx = new AC(); } catch (e) { ctx = null; }
+    return ctx;
   }
-  function tone(freq, dur, type, vol, delay, slideTo) {
-    if (!ctx) return;
-    var t0 = ctx.currentTime + (delay || 0);
-    var osc = ctx.createOscillator(), gain = ctx.createGain();
+
+  function tone(freq, at, dur, type, gain) {
+    var ac = ensure(); if (!ac) return;
+    var osc = ac.createOscillator(), g = ac.createGain();
+    var t = ac.currentTime + at;
     osc.type = type || 'sine';
-    osc.frequency.setValueAtTime(freq, t0);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-    gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(vol || 0.2, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain); gain.connect(master);
-    osc.start(t0); osc.stop(t0 + dur + 0.05);
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain || 0.16, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(ac.destination);
+    osc.start(t); osc.stop(t + dur + 0.05);
   }
-  return {
+
+  MCA.audio = {
     unlock: function () { ensure(); },
-    tick: function () { tone(1560, 0.045, 'square', 0.028); },
-    urgentTick: function () { tone(1960, 0.06, 'square', 0.06); },
-    found: function (streak) {
-      if (!ensure()) return;
-      var base = 660 * Math.pow(1.059, Math.min(streak, 10));
-      tone(base, 0.34, 'sine', 0.24);
-      tone(base * 1.5, 0.4, 'sine', 0.18, 0.07);
-      tone(base * 2, 0.5, 'triangle', 0.12, 0.14);
+    find: function (streak) {
+      var base = 660 + Math.min(streak, 8) * 45;
+      tone(base, 0, 0.16, 'sine', 0.18);
+      tone(base * 1.5, 0.07, 0.22, 'sine', 0.14);
     },
-    miss: function () {
-      if (!ensure()) return;
-      tone(196, 0.28, 'sawtooth', 0.1, 0, 130);
-      tone(98, 0.32, 'triangle', 0.14, 0.02, 73);
+    miss: function () { tone(168, 0, 0.2, 'triangle', 0.16); tone(126, 0.05, 0.24, 'triangle', 0.12); },
+    hint: function () { tone(880, 0, 0.14, 'sine', 0.1); tone(1174, 0.09, 0.2, 'sine', 0.1); },
+    complete: function () {
+      [523, 659, 784, 1046].forEach(function (f, i) { tone(f, i * 0.11, 0.34, 'sine', 0.15); });
     },
-    hint: function () {
-      if (!ensure()) return;
-      tone(880, 0.22, 'sine', 0.14);
-      tone(1174, 0.3, 'sine', 0.12, 0.1);
-    },
-    fanfare: function () {
-      if (!ensure()) return;
-      var notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
-      notes.forEach(function (f, i) {
-        tone(f, 0.55, 'triangle', 0.22, i * 0.13);
-        tone(f / 2, 0.55, 'sine', 0.1, i * 0.13);
-      });
-      tone(1318.5, 0.9, 'triangle', 0.2, notes.length * 0.13);
-    },
-    fail: function () {
-      if (!ensure()) return;
-      [392, 329.63, 261.63].forEach(function (f, i) {
-        tone(f, 0.5, 'triangle', 0.18, i * 0.22);
-      });
-    }
+    fail: function () { [392, 330, 262].forEach(function (f, i) { tone(f, i * 0.14, 0.3, 'triangle', 0.13); }); },
+    click: function () { tone(440, 0, 0.06, 'sine', 0.05); }
   };
-})();
+})(typeof window !== 'undefined' ? window : globalThis);
