@@ -3,64 +3,139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Midnight Clockmaker — Spot the Difference</title>
-<link rel="stylesheet" href="styles.css">
+<title>Midnight Clockmaker Atlas — 36 Scenes, 432 Differences, 6 Modes</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
-  <header id="hud">
-    <div id="hud-title">
-      <div id="game-title">THE MIDNIGHT CLOCKMAKER</div>
-      <div id="level-name">Level 1 · The Workshop</div>
-    </div>
-    <div id="hud-counter"><span id="counter-num">7</span><span id="counter-label">TO GO</span></div>
-    <div id="hud-mid">
-      <div id="timer-row"><span id="timer">03:00</span><span id="streak"></span><span id="score">Score 0</span></div>
-      <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
-    </div>
-    <div id="hud-buttons">
-      <button id="btn-hint" type="button">HINT (<span id="hint-count">3</span>)</button>
-      <div id="level-buttons">
-        <button type="button" class="lvl-btn" data-level="0">1</button>
-        <button type="button" class="lvl-btn" data-level="1">2</button>
-        <button type="button" class="lvl-btn" data-level="2">3</button>
+  <header id="topbar">
+    <div id="brand">
+      <div id="brand-mark" aria-hidden="true">◷</div>
+      <div>
+        <h1>Midnight Clockmaker Atlas</h1>
+        <p id="tagline">36 scenes · 432 differences · 6 modes — find all 12 in every scene</p>
       </div>
-      <button id="btn-restart" type="button" title="Restart level (R)">↻</button>
     </div>
+    <nav id="modebar" aria-label="Game modes"></nav>
   </header>
+
+  <section id="hud" aria-label="Game status">
+    <div class="hud-cell hud-scene">
+      <span class="hud-label">Scene</span>
+      <strong id="hud-scene-name">—</strong>
+      <span id="hud-scene-count" class="hud-sub">1 / 36</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Found</span>
+      <strong id="hud-found">0 / 12</strong>
+      <span id="hud-left" class="hud-sub">12 left</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Time</span>
+      <strong id="hud-timer">5:00</strong>
+      <span id="hud-mode" class="hud-sub">Classic</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Streak</span>
+      <strong id="hud-streak">×0</strong>
+      <span class="hud-sub">bonus chain</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Hints</span>
+      <strong id="hud-hints">3</strong>
+      <span class="hud-sub">press H</span>
+    </div>
+    <div class="hud-cell hud-score">
+      <span class="hud-label">Score</span>
+      <strong id="hud-score">0</strong>
+      <span id="hud-best" class="hud-sub">best 0</span>
+    </div>
+    <div id="hud-actions">
+      <button id="btn-hint" type="button">Hint</button>
+      <button id="btn-loupe" type="button" aria-pressed="false">Loupe</button>
+      <button id="btn-atlas" type="button">Atlas</button>
+      <button id="btn-restart" type="button">Restart</button>
+    </div>
+  </section>
+
   <main id="stage">
-    <div class="panel-wrap" id="wrap-left">
-      <canvas id="panel-left" width="620" height="640"></canvas>
-      <div class="panel-label">ORIGINAL</div>
-    </div>
-    <div class="panel-wrap" id="wrap-right">
-      <canvas id="panel-right" width="620" height="640"></canvas>
-      <div class="panel-label">CHANGED</div>
-    </div>
-    <div id="toast"></div>
-    <div id="overlay" class="hidden">
-      <div id="overlay-card">
-        <div id="overlay-stars">★★★</div>
-        <h1 id="overlay-title">Level Complete!</h1>
-        <p id="overlay-sub"></p>
-        <div id="overlay-cards"></div>
-        <div id="overlay-actions">
-          <button id="btn-replay" type="button">Replay</button>
-          <button id="btn-next" type="button">Next Level →</button>
+    <figure class="panel-wrap">
+      <figcaption><span class="panel-tag">Original</span><span class="panel-note" id="note-left">click a difference</span></figcaption>
+      <div class="canvas-holder">
+        <canvas id="panel-left" width="600" height="450"></canvas>
+        <canvas id="fx-left" class="fx" width="600" height="450"></canvas>
+      </div>
+    </figure>
+    <figure class="panel-wrap">
+      <figcaption><span class="panel-tag" id="tag-right">Twin</span><span class="panel-note" id="note-right">12 things changed</span></figcaption>
+      <div class="canvas-holder">
+        <canvas id="panel-right" width="600" height="450"></canvas>
+        <canvas id="fx-right" class="fx" width="600" height="450"></canvas>
+      </div>
+    </figure>
+    <canvas id="loupe" width="190" height="190" hidden></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="hint-flash" hidden></div>
+  </main>
+
+  <footer id="footbar">
+    <span>Click either panel · <kbd>H</kbd> hint · <kbd>L</kbd> loupe · <kbd>A</kbd> atlas · <kbd>R</kbd> restart · <kbd>1–6</kbd> modes</span>
+    <span id="foot-progress">Atlas 0 / 36 scenes · 0 ★</span>
+  </footer>
+
+  <section id="atlas-overlay" class="overlay" hidden aria-label="Scene atlas">
+    <div class="sheet sheet-wide">
+      <div class="sheet-head">
+        <div>
+          <h2>The Atlas — 36 Scenes, 432 Differences</h2>
+          <p id="atlas-sub">Six clockmaker locations × six hours of the day. Finish a scene to unlock the next; earn up to 3 ★ per scene.</p>
         </div>
+        <button id="btn-atlas-close" type="button">Close ✕</button>
+      </div>
+      <div id="atlas-grid"></div>
+      <div id="atlas-modes"></div>
+    </div>
+  </section>
+
+  <section id="complete-overlay" class="overlay" hidden aria-label="Scene complete">
+    <div class="sheet sheet-narrow">
+      <p class="sheet-kicker" id="complete-kicker">Scene complete</p>
+      <h2 id="complete-title">Gear Hall · Midnight</h2>
+      <div id="complete-stars" aria-label="Stars earned">★★★</div>
+      <dl id="complete-stats"></dl>
+      <div id="complete-atlas">
+        <div class="bar"><div id="complete-bar-fill"></div></div>
+        <p id="complete-atlas-text">Atlas progress</p>
+      </div>
+      <div class="sheet-actions">
+        <button id="btn-next" type="button" class="primary">Next scene →</button>
+        <button id="btn-replay" type="button">Replay</button>
+        <button id="btn-complete-atlas" type="button">Atlas</button>
       </div>
     </div>
-  </main>
-  <footer id="help">Click a difference on either panel · Arrows + Enter to mark · H hint · 1/2/3 level · R restart · A miss costs 5 seconds</footer>
+  </section>
+
+  <section id="fail-overlay" class="overlay" hidden aria-label="Time up">
+    <div class="sheet sheet-narrow">
+      <p class="sheet-kicker">The clock ran out</p>
+      <h2 id="fail-title">Out of time</h2>
+      <p id="fail-text">The remaining differences stay hidden — for now.</p>
+      <div class="sheet-actions">
+        <button id="btn-fail-retry" type="button" class="primary">Try again</button>
+        <button id="btn-fail-zen" type="button">Zen mode</button>
+        <button id="btn-fail-atlas" type="button">Atlas</button>
+      </div>
+    </div>
+  </section>
 </div>
+
+<script src="js/rng.js"></script>
+<script src="js/scenes.js"></script>
 <script src="js/differences.js"></script>
-<script src="js/draw/primitives.js"></script>
-<script src="js/scenes/workshop.js"></script>
-<script src="js/scenes/tower.js"></script>
-<script src="js/scenes/station.js"></script>
+<script src="js/render.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/state.js"></script>
-<script src="js/hud.js"></script>
+<script src="js/atlas.js"></script>
 <script src="js/input.js"></script>
 <script src="js/main.js"></script>
 </body>
