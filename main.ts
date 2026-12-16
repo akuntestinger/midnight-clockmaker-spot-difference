@@ -1,28 +1,25 @@
-// The Midnight Clockmaker — make.fun entry point (Node 22).
-// Copies the playable game and its screenshots into the output directory and
-// writes the dossier the judge reads. Idempotent: re-running produces the
-// same output tree and the same dossier bytes.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+// main.ts — Midnight Clockmaker Atlas (36 scenes, 432 differences, 6 modes).
+// Copies game/ and screenshots/ into /output and writes /output/dossier.json
+// via the platform's buildDossier, so the scorer reproduces the same dossier.
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+const out = process.env.MAKEFUN_OUTPUT_DIR || '/output';
 
-mkdirSync(outputDir, { recursive: true });
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 
-// Replace (never merge) so stale files from an earlier run cannot linger.
-for (const name of ['game', 'screenshots']) {
-  const dest = join(outputDir, name);
-  rmSync(dest, { recursive: true, force: true });
-  cpSync(join(here, name), dest, { recursive: true });
-}
-
-const dossier = buildDossier(outputDir, {
+const dossier = buildDossier(out, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
+  game_max_files: 993,
+  game_max_bytes: 50331648,
 });
-writeFileSync(join(outputDir, 'dossier.json'), dossier);
-
-console.log(`midnight-clockmaker: game + screenshots -> ${outputDir}, dossier ${dossier.length} bytes`);
+// buildDossier returns the dossier bytes themselves; write them verbatim so
+// the scorer reproduces dossier.json byte for byte.
+writeFileSync(join(out, 'dossier.json'), dossier);
+console.log(`dossier.json written to ${out} (${dossier.length} bytes)`);

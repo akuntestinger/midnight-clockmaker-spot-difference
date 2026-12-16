@@ -1,69 +1,81 @@
-# The Midnight Clockmaker — Spot the Difference
+# Midnight Clockmaker Atlas — 36 Scenes, 432 Differences, 6 Modes
 
-![make.fun bounty](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)
-![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/akuntestinger/midnight-clockmaker-spot-difference/rank.svg)
-![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/akuntestinger/midnight-clockmaker-spot-difference/reward.svg)
+A spot-the-difference game about a clockmaker whose workshop keeps changing
+when nobody is looking. **36 scenes**, **432 differences** (exactly **12 per
+scene**), and **6 modes** — all drawn procedurally on Canvas 2D, no images,
+no network requests, no build step.
 
-A spot-the-difference game set in a clockmaker's world after midnight, built
-for the make.fun bounty
-[Make the best spot the difference game](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400).
-Every pixel is drawn procedurally on canvas — no image assets, no network
-requests, no build step. Open `game/index.html` in desktop Chrome and play.
+## The atlas: 36 scenes, 432 differences
 
-## The three levels
+Six clockmaker locations, each with its own silhouette and furniture, crossed
+with six hours of the day, each with its own palette and light:
 
-1. **The Workshop** — 7 differences, 3:00. Amber lamplight, teal planks, a
-   sleeping cat, a grandfather clock, and a great wall clock that cannot
-   decide what time it is.
-2. **The Gear Tower** — 10 differences, 4:00. Copper gears layered over a
-   stained-glass arch, counterweight chains, a rosette window, and an owl
-   that may or may not have moved in.
-3. **Midnight Station** — 12 differences, 5:00. Rain on the platform, a
-   steaming train with lit windows, a passenger under an umbrella, and a
-   puddle that remembers the lamplight — or doesn't.
+| Locations | Hours |
+|---|---|
+| Clockmaker Workshop | Dawn |
+| Station Clock Tower | Noon |
+| The Gear Hall | Dusk |
+| Observatory Dome | Midnight |
+| Harbor Lighthouse Clock | Storm |
+| Market Square | Festival |
+
+6 locations × 6 hours = **36 scenes**. Every scene hides exactly **12
+differences** — 36 × 12 = **432 differences** in total. Differences are fair
+and visible when you compare the panels: a gear changes colour or grows
+different teeth, a clock tells a different time, a lantern goes dark, jars
+change number, the cat faces the other way, the moon changes phase, and so
+on. Scenes are generated from fixed seeds, so the atlas is identical on every
+machine; finish a scene to unlock the next and earn up to 3 ★ per scene
+(108 ★ across the atlas). Progress is saved in `localStorage`.
+
+## The 6 modes
+
+1. **Classic** — 5:00 on the clock, −5s per miss, 3 hints.
+2. **Pressure** — 2:30, −15s per miss, 1 hint, but score counts double.
+3. **Zen** — no timer, no penalties, 5 hints.
+4. **Mirror** — the twin panel is flipped left-to-right; clicks are mapped
+   back so what you see is what you pick.
+5. **Daily Seed** — one seeded scene per day, the same for everyone.
+6. **Endless** — procedurally seeded scenes back to back, cumulative score.
+
+All modes share the same feel: streak bonuses, limited hints that flash the
+right quadrant, a miss penalty with an ✕ marker and toast, gold rings on both
+panels for every find, a magnifying loupe, WebAudio chimes, and a complete
+screen with stars and atlas progress.
 
 ## How to play
 
-- The left panel is the **ORIGINAL**, the right panel is **CHANGED**. Click a
-  difference on **either** panel to ring it in gold on both.
-- The big counter in the HUD always shows how many differences are **TO GO**;
-  the timer bar drains and turns red under 30 seconds.
-- A wrong click costs **5 seconds** and breaks your streak. Consecutive
-  finds build a streak bonus (+25 per link).
-- **HINT** (3 per level) makes one quarter of the scene glow — it narrows
-  the search without pointing at the exact spot. Using a hint also resets
-  your current streak.
-- Finish with time to spare for a time bonus and up to three stars; best
-  stars per level are remembered between visits.
-- Keyboard: arrow keys move the reticle, `[` / `]` switch panel, **Enter**
-  marks, **H** hints, **1/2/3** jump between levels, **R** restarts.
-- Sound is synthesized live with WebAudio: soft ticks, rising chimes as
-  your streak grows, a low thud for misses, and a small fanfare at the end.
+Open `game/index.html` in a desktop browser (Chrome recommended). It runs
+from `file://` — no server needed.
 
-## Screenshots
+- **Click** either panel where something changed. Nearest difference wins;
+  hit areas are generous for big objects.
+- **H** hint · **L** loupe · **A** atlas · **R** restart · **1–6** switch mode
+- Optional deep link: `game/index.html?scene=15&mode=mirror`
+- `game/index.html?test=1` runs the built-in self-test (counts, clicking,
+  miss penalty, hint, mirror mapping, atlas, loupe, completion, storage)
+  and writes the results as JSON into the page.
 
-The four screenshots in `screenshots/` are real frames of the game, posed
-deterministically through the built-in staging hooks
-(`game/index.html?shot=cover|hint|pressure|complete`).
+## Project structure
 
-## Project layout
-
-- `game/index.html` + `game/styles.css` — page shell and HUD.
-- `game/js/differences.js` — level definitions and every difference's
-  position, radius and label.
-- `game/js/draw/primitives.js` — shared procedural drawing: clock faces with
-  Roman numerals, toothed gears, lamps, the cat, the owl, the pigeon…
-- `game/js/scenes/workshop.js`, `tower.js`, `station.js` — one scene painter
-  per level; both panels come from the same function, with the changed
-  panel applying exactly the listed differences and nothing else (seeded
-  decoration is identical on both sides).
-- `game/js/state.js` — game state, marking, particles, gold rings, hint
-  quadrant, miss flash.
-- `game/js/hud.js`, `input.js`, `audio.js`, `main.js` — HUD/overlay,
-  mouse+keyboard, synthesized sound, bootstrap and screenshot staging.
-- `main.ts` — Node 22 entry point: copies `game/` and `screenshots/` into
-  `MAKEFUN_OUTPUT_DIR` (default `/output`) and writes `dossier.json` via
-  `vendor/makefun-game.ts`.
+```
+game/
+  index.html        page shell: HUD, two panels, atlas/complete overlays
+  style.css         layout and chrome (fits a 1280×800 window)
+  js/
+    rng.js          seeded RNG (mulberry32) + date hashing
+    scenes.js       6 locations × 6 hours = 36 scene definitions, prop layouts
+    differences.js  exactly 12 mutations per scene (432 total), hit testing
+    render.js       Canvas 2D painter: architecture, 40 prop types, light, rain
+    audio.js        WebAudio chimes (find / miss / hint / complete)
+    state.js        the 6 modes, scoring rules, saved progress, stars
+    atlas.js        36-scene progress grid + mode cards
+    input.js        pointer/keyboard, mirror un-flipping, loupe
+    main.js         orchestration: HUD, timer, picking, hints, overlays
+screenshots/        4 screenshots rendered from the real game (1280×800)
+main.ts             copies game/ + screenshots/ to /output, writes dossier.json
+vendor/             makefun-game.ts (supplied by the platform)
+```
 
 ## License
 
